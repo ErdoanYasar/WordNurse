@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WordNurse</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="WordNurse">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Hemşirelik İngilizcesi için 10.000 bölümlük kelime bulmaca oyunu. İngilizce ipucu cümlelerini okuyup karışık harflere dokunarak İngilizce tıbbi terimi yazarsınız. Sade, yeşil-beyaz bir arayüzü vardır.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e8f5f1;--card:#fff;--ink:#12403a;--soft:#5b7d77;--main:#0f7f6e;--on:#fff;--line:#b7dbd2;--bad:#c2364f;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e201d;--card:#17332e;--ink:#e3f4ef;--soft:#94bab2;--main:#5ed0bb;--on:#08201b;--line:#2d5850;--bad:#ff8a9d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e201d;--card:#17332e;--ink:#e3f4ef;--soft:#94bab2;--main:#5ed0bb;--on:#08201b;--line:#2d5850;--bad:#ff8a9d}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px Nunito,system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:18px 16px;text-align:center}
+h1{font-size:21px;margin:0}
+p{margin:6px 0;color:var(--soft)}
+progress{width:100%;height:8px;accent-color:var(--main)}
+#meaning{background:var(--card);border-radius:20px;padding:20px 14px;font-size:19px;line-height:1.5;font-weight:800;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0}
+button{font:800 20px Nunito,system-ui,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-width:42px;height:48px;padding:0 6px;cursor:pointer}
+.slot{min-width:26px;width:26px;height:40px;padding:0;border-width:0 0 3px;border-radius:0;background:none}
+.tile:disabled{opacity:.2}
+.act{font-size:16px;padding:0 18px}
+.go{background:var(--main);color:var(--on);border-color:var(--main)}
+button:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+#msg{min-height:26px;font-weight:800;color:var(--main)}
+#msg.bad{color:var(--bad)}
+.g{display:inline-block;width:1em;height:1em;vertical-align:-.15em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffde0,#ffd700 40%,#ff9d00);box-shadow:inset 0 0 0 .08em #e08600,inset 0 0 0 .16em #ffe95c}
+body{min-height:100vh;background:linear-gradient(160deg,var(--bg),var(--card) 55%,var(--bg))}
+h1{font-size:24px;color:var(--main)}
+.ecg{width:100%;height:40px;fill:none;stroke:#e8506e;stroke-width:2.5;stroke-linejoin:round;stroke-dasharray:420;animation:beat 2.4s linear infinite}
+@keyframes beat{from{stroke-dashoffset:420}to{stroke-dashoffset:-420}}
+#info{display:inline-block;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:4px 14px;font-weight:800;font-size:15px}
+#meaning{border:2px solid var(--line);box-shadow:0 10px 24px #0f7f6e2e}
+.tile{border-radius:50%;width:48px;box-shadow:0 5px 0 var(--line);transition:transform .1s,opacity .2s}
+.tile:active{transform:translateY(4px) scale(.93);box-shadow:0 1px 0 var(--line)}
+.slot{border-color:var(--main);color:var(--ink)}
+.win .slot{color:#1faa6b;border-color:#1faa6b}
+.act{border-radius:99px;box-shadow:0 4px 0 var(--line)}
+.go{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.drop{position:fixed;top:0;left:0;pointer-events:none;line-height:1;z-index:9}
+.drop .g{display:grid;place-items:center;filter:drop-shadow(0 0 7px #ffc400)}
+.drop .g::after{content:'★';font-style:normal;font-size:.6em;color:#fffbe0;text-shadow:0 1px 1px #a66a00}
+@media(prefers-reduced-motion:reduce){.ecg,.go{animation:none}}
+#coins{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:14px 2px 6px;font-weight:800;font-size:26px}
+.ecg{display:block;margin-top:-4px}
+#syr{display:block;width:100%;margin-top:4px}
+#blood{transition:transform 1.4s cubic-bezier(.3,1.35,.5,1)}
+.wave{animation:wave 1.1s linear infinite}
+.wave.slow{animation-duration:1.7s}
+@keyframes wave{to{transform:translateY(-32px)}}
+@media(prefers-reduced-motion:reduce){#blood{transition:none}.wave{animation:none}}
+#end{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#04201ccc;z-index:8}
+#end[hidden]{display:none}
+#end>div{background:var(--card);border-radius:28px;padding:26px 30px;width:min(78%,320px);animation:enter .45s ease-out}
+#end h2{margin:8px 0;color:var(--main);font-size:28px}
+#newLevel{margin-top:14px}
+@keyframes enter{from{transform:scale(.6);opacity:0}}
+main{position:relative}
+#home{position:absolute;top:30px;left:16px}
+#menu{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 48px) 24px 24px;overflow:auto;background:linear-gradient(160deg,var(--bg),var(--card) 55%,var(--bg))}
+#menu[hidden]{display:none}
+#menu h1{font-size:32px}
+#play,#levels{font-size:24px;width:min(70%,260px);height:60px;flex:none}
+#play{margin-top:4vh}
+#topicBtn,#revBtn{font-size:20px;width:min(70%,260px);height:52px;flex:none}
+#topics{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 30px) 20px 20px}
+#topics[hidden]{display:none}
+#tlist{display:flex;flex-direction:column;gap:12px;max-width:320px;margin:auto}
+#lv{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 30px) 20px 20px}
+#lv[hidden]{display:none}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:360px;margin:auto}
+#grid button{height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#grid button:disabled{background:#cfd8d6;color:#222;cursor:default}
+.act:disabled{opacity:.4}
+.logo{font-size:84px;animation:enter .7s ease-out}
+details{max-width:300px;color:var(--soft);margin-top:14px}
+#mute{position:absolute;top:30px;left:72px}
+#nb{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 30px) 20px 20px}
+#nbList{display:flex;flex-direction:column;gap:8px;max-width:400px;margin:auto}
+#nbList button{height:auto;min-height:48px;padding:8px 14px;font-size:16px;text-align:left}
+#gift{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#04201ccc;font-size:24px}
+#gift>div{background:var(--card);border-radius:28px;padding:26px;width:min(78%,320px);animation:enter .5s ease-out}
+#nb[hidden],#gift[hidden]{display:none}
+#book{font-size:24px;width:min(70%,260px);height:60px;flex:none}
+:root,:root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:light;--bg:#eceae8;--card:#fbf8f4;--ink:#10283f;--soft:#4d6170;--main:#17707c;--on:#fff;--line:#d5dcdd;--scene:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAKAAP8DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD1qinYoxSLExRinYoxQAlFLijFADaSnYoxQA2kxTqKAG02nmm4oASkp2KTFMBuKTFOpKAG0UGigBpptPIppFADaKXFFADaDS0lADaRulOxTGoAZ3p1IBTjTAYaMU7FJigQlFLikxQBs4oxTqTFSMTFLilooATFJinUYoAZikp+KTFADKKdikoAbikxTjSYoATFJin4pMUARkUmKkIpMUARkUmKkxTTTAYRSYp5pKAGYpMU8imkUANNJTqSgBtRtyakNR4yaAFA4pDTqSgBtFLRTEJRS0hoA28UmKfijFQMZijFOxRimA3FJT8UmKAG4pMU/FJQA3FJinYoxQAzFJin0mKAG4pMU6koAbSU40lADaQinUlADCKSnGkNMBtIadSYoAZikp5FNNAETUgpzUmKACkpaKAGmkp1JTASiiigRu0UUVAxKKWigBKSlopgJSUtJQAlFLSUAJSUtJQAlJTjTaAGmkNONJQA2g0tJQA00mKdSUANNJSmkoAQ0w08000wIyKKcaaaAEpKWigBtFLSUAJRRRTEbtFOxSYqBjaKdSUAJSUtFACUlLRTAbSU6koASkp1JQA2kNOppoAaaSnGkoAbSU6kNADaSnUlADTSGlNJQA000040hpgMNJTjSGgBtJTjSUANopaKAG0UtFMDfxTSKeRSEVAhlFKaSgYlJS0UAJSUtIaYCUUtJQAlJS0lACUhpTSGgBKQ0tJQA00hpxpKAG0lONNNACU0040lADTTTTjSGmA000040hoAaaSnUlACUlLRQAlJS0UAdCaaRT6aakQ000040hoAaaSnGkNMBKSlpKBiUhp1JQAlJS0lACUlLSUANNJTjSUANNJTqaaAEpKU0lACGmmnUhoAaaaacaaaYDTSGnGkNADaSnUlACUlLSUAGKSlooA3yaTNJmkzSJFNIaM0lABSUuaSgYlIaWigBKSlooGNopaSgBKaadSGgBppKdSUANpDSmkNACU006kNADTSU6mmgBppDTjTTTAaaQ040hoAbSU6koAbRS0lABikpaKANjdRmmZozQZj80uaZS0hi0UUUDCiiigBKKU0lAxKSlNFAxppDTqSgBtJTjTTQAhpKU0lADTSGnGkoAbSUppKAGmkNONNNMBppDTqSgBtJTjTTQAlFLSUAGKSlooA0qcKMUuKDMUUUuKKBhRRS0AFFGKXFIYlJinYpKAGmkpTQaBjaSnGkoGNpDSmkNACU006kNADTSU6mmgBKaacaSgBppKU0lMBppKcaaaAEpKWkoASilpKAEopaKANbFLinYoxSJG4oxTsUuKBDcUYp1FAxMUUtFACUmKdijFAEZFJTyKaRQMbSU40lADaSnGmmgY00hp1JQA2kNKaQ0AIaaadSGgBtNNONJTAaaSnGmmgBKSlpKAEopaSgBKKWigDbxRilopCG4oxTqKBDcUYp1FACYoxS0UAJikxTqMUAMxTSKkxTSKBkZFJinkU3FADDSU40hoGMNIacaaaAEpKWkoAaaSlNJQAhppp1NNMBKSlpKAEpKWkoASiiigBKKWigDcooopCCiijFABRS0UAJRS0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)}
+body,#menu,#lv,#nb,#topics{background:linear-gradient(#ffffff73,#ffffff40),var(--bg) var(--scene) center/cover}
+button:not(.slot){border:0;background:#fbf8f4f2;color:#10283f;box-shadow:0 5px 14px #1b2c3a33;border-radius:99px;font-weight:800}
+.tile:not(#x){border-radius:14px;width:48px;height:52px}
+.go:not(.slot),#play{background:linear-gradient(180deg,#1c6575,#0e4352);color:#fff;animation:none}
+button:not(.slot):active{transform:scale(.96)}
+#grid button{border-radius:16px}
+#grid button:disabled{opacity:.6}
+#meaning{background:#fbf8f4f2;border:0;border-top:5px solid #17707c;box-shadow:0 10px 26px #1b2c3a2e;font-weight:500}
+#coins{width:max-content;margin-left:auto;font-size:19px;background:#fbf8f4;padding:5px 15px;border-radius:99px;box-shadow:0 5px 14px #1b2c3a29}
+.slot{border-width:0 0 3px;border-radius:0}
+.ecg{margin-top:16px}
+#syr,.ecg{filter:drop-shadow(0 2px 3px #fff)}
+.ecg{stroke:#17707c}
+h2,#nbList{color:#10283f}
+#menu#menu{gap:1.1vh;padding:calc(env(safe-area-inset-top,0px) + 2vh) 24px 2vh}
+#menu>*{flex:none}
+.logo2{width:150px;height:6.5vh;fill:none;stroke:#14586a;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+#menu#menu h1{margin:0;font:800 32px/1.1 Nunito,sans-serif;text-shadow:none}
+#menu h1 span{color:#17707c}
+.face{width:min(34vw,19vh);height:min(34vw,19vh);border-radius:50%;border:4px solid #fff;box-shadow:0 8px 22px #1b2c3a40}
+#menu#menu button{width:min(80%,280px);height:clamp(38px,5.8vh,52px);margin:0;font-size:17px}
+#menu#menu #play{font-size:23px;height:clamp(46px,7vh,62px)}
+.motto{margin:4px 0 0;font:700 26px Caveat,cursive;color:#10283f;transform:rotate(-3deg)}
+#cloud{font-size:11px;color:#33505f}
+#bk{position:fixed;inset:0;z-index:8;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 30px) 20px 20px;background:var(--bg)}
+#bk[hidden]{display:none}
+#code{width:100%;box-sizing:border-box;font-size:16px;border-radius:12px;padding:10px}
+</style>
+</head>
+<body>
+<main>
+<button id="home" aria-label="Ana menü">🏠</button><button id="mute" aria-label="Sesi aç veya kapat"></button>
+<div id="coins"></div>
+<svg class="ecg" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22H70l8-7 8 7h14l7 14 10-32 10 26 6-8h24l10-9 10 9H300"/></svg>
+<svg id="syr" viewBox="0 0 320 56" role="img">
+<path d="M10 28H40" stroke="#8fa3ad" stroke-width="3"/>
+<rect x="40" y="20" width="12" height="16" fill="#8fa3ad"/>
+<clipPath id="barrel"><rect x="52" y="10" width="248" height="36" rx="5"/></clipPath>
+<g clip-path="url(#barrel)"><rect x="52" y="10" width="248" height="36" fill="var(--card)"/>
+<g id="blood" style="transform:translateX(-10px)"><path class="wave slow" fill="#f0576b" d="M-230-32H55q10 8 0 16t0 16t0 16t0 16t0 16t0 16t0 16t0 16H-230Z"/><path class="wave" fill="#d5142f" d="M-230-32H51q-8 8 0 16t0 16t0 16t0 16t0 16t0 16t0 16t0 16H-230Z"/></g></g>
+<rect x="52" y="10" width="248" height="36" rx="5" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+<rect x="300" y="5" width="10" height="46" rx="3" fill="#8fa3ad"/>
+<path id="ticks" stroke="var(--ink)" stroke-width="2"/>
+</svg>
+<div id="meaning" lang="en"></div>
+<div class="row" id="slots"></div>
+<div id="msg" aria-live="polite"></div>
+<div class="row" id="tiles"></div>
+<div class="row">
+<button class="act" id="say" hidden>🔊 Dinle</button>
+<button class="act" id="undo">Sil</button>
+<button class="act" id="hint">İpucu</button>
+<button class="act go" id="next" hidden>Devam et</button>
+</div>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden><div><p>🎉 Harikasın!</p><h2 id="endTitle"></h2><p id="endNext"></p><button class="act go" id="newLevel">Yeni bölüme geç</button></div></div>
+<div id="menu">
+<svg class="logo2" viewBox="0 0 200 70" aria-hidden="true"><path d="M100 64C60 40 62 6 82 6q13 0 18 13q5-13 18-13c20 0 22 34-18 58M2 40H74l7-12 9 26 11-36 10 30 6-8h81"/></svg>
+<h1>Word<span>Nurse</span></h1><img class="face" alt="" src="data:image/jpeg;base64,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">
+<button id="play">▶ Oyna</button><button id="levels">🏆 Bölümler</button><button id="topicBtn">📚 Konu modu</button><button id="revBtn">Tekrar kutusu</button><button id="book">📝 Defterim</button>
+<p class="motto">Ara. Öğren. Eğlen! ♡</p><button id="bkBtn">💾 Yedek</button><small id="cloud"></small></div>
+<div id="lv" hidden><h2 id="range"></h2><div id="grid"></div><div class="row"><button class="act" id="prev" aria-label="Önceki sayfa">◀</button><button class="act" id="back">Menü</button><button class="act" id="fwd" aria-label="Sonraki sayfa">▶</button></div></div>
+<div id="nb" hidden><button class="act" id="nbBack">Menü</button><h2 id="nbTitle"></h2><div id="nbList"></div></div>
+<div id="topics" hidden><button class="act" id="tBack">Menü</button><h2>Konu seç</h2><div id="tlist"></div></div>
+<div id="gift" role="dialog" aria-modal="true" hidden><div><div class="logo">🎁</div><h2>Günlük hediyen!</h2><p id="giftText"></p><button class="act go" id="take">Al</button></div></div>
+<div id="bk" hidden><button class="act" id="bkBack">Menü</button><h2>Yedek kodu</h2><p>Kodu kopyalayıp Notlar’a sakla. Geri yüklemek için kutuya yapıştır.</p><textarea id="code" rows="7" aria-label="Yedek kodu"></textarea><div class="row"><button class="act" id="copy">Kopyala</button><button class="act go" id="restore">Geri yükle</button></div><p id="bkMsg"></p></div>
+</main>
+<script>
+const RAW=`pain:ağrı|skin:deri|bone:kemik|vein:toplardamar|lung:akciğer|burn:yanık|drug:ilaç|dose:doz|pill:hap|cast:alçı|scar:yara izi|rash:döküntü|cough:öksürük|fever:ateş|nurse:hemşire|heart:kalp|blood:kan|liver:karaciğer|brain:beyin|wound:yara|pulse:nabız|shock:şok|chest:göğüs|spine:omurga|birth:doğum|edema:ödem|ulcer:ülser|colon:kalın bağırsak|nerve:sinir|joint:eklem
+kidney:böbrek|artery:atardamar|muscle:kas|nausea:bulantı|asthma:astım|stroke:inme|suture:dikiş|splint:atel|biopsy:biyopsi|plasma:plazma|tumor:tümör|sepsis:sepsis|anemia:kansızlık|oxygen:oksijen|tissue:doku|spleen:dalak|airway:hava yolu|saline:serum fizyolojik|needle:iğne|lesion:lezyon|tendon:kiriş (tendon)|reflex:refleks|trauma:travma|sputum:balgam|apnea:solunum durması|angina:göğüs anjini|uterus:rahim|infant:bebek|triage:önceliklendirme (triyaj)|vomit:kusmak
+syringe:şırınga|bandage:sargı bezi|fracture:kırık|seizure:nöbet|allergy:alerji|vaccine:aşı|insulin:insülin|glucose:glikoz (şeker)|bladder:mesane|stomach:mide|trachea:soluk borusu|sterile:steril|hygiene:hijyen|disease:hastalık|symptom:belirti|patient:hasta|surgery:ameliyat|catheter:kateter (sonda)|diabetes:şeker hastalığı|jaundice:sarılık|dyspnea:nefes darlığı|cyanosis:morarma|syncope:bayılma|vertigo:baş dönmesi|fatigue:yorgunluk|pancreas:pankreas|thyroid:tiroit|abdomen:karın|placenta:plasenta|forceps:pens (forseps)
+infection:enfeksiyon|pneumonia:zatürre|diagnosis:tanı|treatment:tedavi|discharge:taburcu / akıntı|admission:hastaneye yatış|injection:enjeksiyon|infusion:infüzyon|scalpel:neşter|dressing:pansuman|hematoma:kan birikmesi|embolism:emboli|thrombus:pıhtı|ischemia:iskemi (kansız kalma)|necrosis:doku ölümü|analgesic:ağrı kesici|sedative:sakinleştirici|antibiotic:antibiyotik|diuretic:idrar söktürücü|incision:cerrahi kesi|dialysis:diyaliz|migraine:migren|arthritis:eklem iltihabı|bronchitis:bronşit|hepatitis:hepatit|gastritis:gastrit|stethoscope:steteskop|ventilator:solunum cihazı|oximeter:oksijen ölçer|dehydration:sıvı kaybı
+hypertension:yüksek tansiyon|hypotension:düşük tansiyon|tachycardia:kalp hızının artması|bradycardia:kalp hızının yavaşlaması|tachypnea:hızlı solunum|hypoxia:dokuda oksijen azlığı|hypoglycemia:düşük kan şekeri|hyperglycemia:yüksek kan şekeri|hemorrhage:kanama|anaphylaxis:ağır alerjik şok|arrhythmia:ritim bozukluğu|atherosclerosis:damar sertliği|auscultation:dinleyerek muayene|palpation:elle muayene|percussion:vurarak muayene|intubation:entübasyon|resuscitation:canlandırma|anesthesia:anestezi|prognosis:hastalığın gidişatı|contraindication:kullanılmaması gereken durum|sphygmomanometer:tansiyon aleti|electrocardiogram:kalp grafisi (EKG)|osteoporosis:kemik erimesi|nephrology:böbrek bilimi|thrombocytopenia:trombosit düşüklüğü|leukocytosis:akyuvar yüksekliği|pneumothorax:akciğer sönmesi|appendicitis:apandisit|cholecystitis:safra kesesi iltihabı|peritonitis:karın zarı iltihabı`;
+const CLUES=Object.fromEntries(`pain=Patients often rate it from 0 to 10. Medicine can relieve it.
+skin=It is the largest organ. It protects us from germs.
+bone=It stores calcium. It gives the body support.
+vein=It carries blood back to the center. Nurses often use it for IV access.
+lung=Gas exchange happens here. We have two.
+burn=Heat or chemicals can cause it. It is graded by degree.
+drug=It changes how the body works. Check it carefully before giving it.
+dose=It is the amount given at one time. Children often need less.
+pill=It is small and solid. Most people swallow it with water.
+cast=It keeps a broken limb still. It becomes hard as it dries.
+scar=It remains after healing. It is made of fibrous tissue.
+rash=It may be red and itchy. An allergy can cause it.
+cough=It helps clear the airways. It can be dry or productive.
+fever=A thermometer detects it. It is often a sign of infection.
+nurse=This person monitors patients day and night. You will soon be one.
+heart=It has four chambers. It pumps all day.
+blood=It carries oxygen. It has red and white cells.
+liver=It filters toxins. It makes bile.
+brain=It controls thought and movement. The skull protects it.
+wound=It is damage to body tissue. It needs cleaning and covering.
+pulse=You can feel it at the wrist. It is counted per minute.
+shock=Organs do not get enough blood. It is an emergency.
+chest=The ribs surround it. Compressions are done here.
+spine=It is made of vertebrae. It protects an important cord.
+birth=Labor comes before it. A midwife may assist.
+edema=Fluid builds up in tissues. Pressing may leave a pit.
+ulcer=It is an open sore. It can form in the stomach or on the skin.
+colon=It absorbs water. It is part of the large intestine.
+nerve=It carries electrical signals. Damage may cause numbness.
+joint=Two bones meet here. The knee is an example.
+kidney=It filters waste. It produces urine.
+artery=It carries blood away from the heart. The aorta is the largest.
+muscle=It contracts and relaxes. It lets us move.
+nausea=The patient feels sick. Throwing up may follow.
+asthma=Airways become narrow. Patients often use an inhaler.
+stroke=Blood supply to the brain is interrupted. Face drooping is a warning sign.
+suture=It closes an open cut. It is also called a stitch.
+splint=It supports an injured limb. It limits movement.
+biopsy=A small sample is taken. A lab examines it.
+plasma=It is the liquid part of blood. It is yellowish.
+tumor=It is an abnormal mass. It may be benign or malignant.
+sepsis=The body reacts dangerously to infection. Organs can fail.
+anemia=Hemoglobin is low. The patient may look pale.
+oxygen=We cannot live without this gas. It may be given by mask.
+tissue=It is a group of similar cells. Organs are built from it.
+spleen=It filters old red cells. It sits on the upper left side.
+airway=Air passes through it. It is checked first in emergencies.
+saline=It is salt water. It is often given through an IV.
+needle=It is thin and sharp. Dispose of it in a special box.
+lesion=It is an area of abnormal tissue. It can be on skin or inside.
+tendon=It connects muscle to bone. The Achilles is famous.
+reflex=It is an automatic response. A small hammer can test it.
+trauma=It is a serious physical injury. Accidents often cause it.
+sputum=It is coughed up from the lungs. A lab may culture it.
+apnea=Breathing stops for a while. It can happen during sleep.
+angina=The heart muscle gets too little oxygen. It causes chest discomfort.
+uterus=A baby grows inside it. Its muscles contract during labor.
+infant=This patient is under one year old. Feeding is very frequent.
+triage=Patients are sorted by urgency. The most critical go first.
+vomit=Stomach contents come out of the mouth. It can cause fluid loss.
+syringe=It has a barrel and a plunger. It measures liquid medicine.
+bandage=It is wrapped around an injury. It can hold a pad in place.
+fracture=An X-ray can show it. A bone is damaged.
+seizure=Brain activity suddenly becomes abnormal. The body may jerk.
+allergy=The immune system overreacts. Peanuts are a common trigger.
+vaccine=It prepares the immune system. It prevents disease.
+insulin=This hormone lowers sugar in the blood. The pancreas makes it.
+glucose=Cells use it for energy. A finger stick measures it.
+bladder=It stores urine. It empties through the urethra.
+stomach=Acid breaks down food here. It comes after the esophagus.
+trachea=It is also called the windpipe. It leads to the bronchi.
+sterile=It is completely free of germs. Surgery requires this condition.
+hygiene=Handwashing is part of it. It reduces the spread of germs.
+disease=It disturbs normal body function. It has signs and causes.
+symptom=The patient reports it. Headache is an example.
+patient=This person receives care. Always confirm their identity.
+surgery=It takes place in an operating room. A team works together.
+catheter=It is a flexible tube. It can drain urine.
+diabetes=Blood sugar stays too high. Thirst is common.
+jaundice=Skin and eyes turn yellow. Bilirubin is high.
+dyspnea=Breathing feels difficult. The patient may sit upright.
+cyanosis=Lips look blue. Oxygen levels may be low.
+syncope=Consciousness is lost briefly. It is also called fainting.
+vertigo=The room seems to spin. Inner ear problems can cause it.
+fatigue=The patient feels very tired. Rest may not fix it.
+pancreas=It sits behind the stomach. It makes digestive enzymes and hormones.
+thyroid=It is in the neck. It controls metabolism.
+abdomen=It lies between chest and pelvis. Nurses listen here for bowel sounds.
+placenta=It feeds the unborn baby. It is delivered after the baby.
+forceps=This tool grips like tweezers. It is used to hold tissue.
+infection=Germs invade and multiply. Redness and heat may appear.
+pneumonia=Air sacs fill with fluid. Cough and fever are common.
+diagnosis=It names the problem. Tests help reach it.
+treatment=It is care given to manage illness. It follows a plan.
+discharge=The patient goes home. It also means fluid from a wound.
+admission=The patient is accepted to the ward. Records are started.
+injection=Medicine goes in through a needle. It may be into a muscle.
+infusion=Fluid runs slowly into a vein. A pump can control the rate.
+scalpel=It is a very sharp blade. Surgeons cut with it.
+dressing=It covers a wound. It is changed regularly.
+hematoma=Blood collects outside a vessel. It may swell.
+embolism=Something travels and blocks a vessel. In the lungs it is dangerous.
+thrombus=It is a clot inside a vessel. It stays where it formed.
+ischemia=Tissue gets too little blood. Damage follows if it continues.
+necrosis=Cells die in a living body. The area may turn black.
+analgesic=It reduces suffering without causing sleep necessarily. Paracetamol is one.
+sedative=It calms the patient. Drowsiness is common.
+antibiotic=It fights bacteria. It does not work on viruses.
+diuretic=It increases urine output. Furosemide is one.
+incision=It is a planned cut. It is closed after the operation.
+dialysis=A machine cleans the blood. It helps when kidneys fail.
+migraine=It is a severe headache. Light may make it worse.
+arthritis=Joints become inflamed. Stiffness is common.
+bronchitis=The large airways are inflamed. A cough is typical.
+hepatitis=The liver is inflamed. A virus is a common cause.
+gastritis=The stomach lining is inflamed. Upper belly pain may occur.
+stethoscope=Nurses wear it around the neck. It helps hear body sounds.
+ventilator=It moves air in and out. It is used in intensive care.
+oximeter=It clips on a finger. It reads saturation.
+dehydration=The body loses more fluid than it takes in. The mouth is dry.
+hypertension=Readings stay above normal. It is often silent.
+hypotension=Pressure in the vessels is too low. Dizziness may occur.
+tachycardia=The pulse is over 100 in adults. Fever can cause it.
+bradycardia=The pulse is under 60 in adults. Athletes may have it.
+tachypnea=The respiratory rate is high. Breaths come quickly.
+hypoxia=Tissues lack oxygen. Confusion can be a sign.
+hypoglycemia=Sugar in the blood drops. Sweating and shaking appear.
+hyperglycemia=Sugar in the blood rises. Thirst and frequent urination appear.
+hemorrhage=Blood is lost from vessels. Apply pressure if external.
+anaphylaxis=It is a sudden severe allergic reaction. Epinephrine is given.
+arrhythmia=The heartbeat is irregular. An ECG detects it.
+atherosclerosis=Plaque builds up in vessel walls. The passage narrows.
+auscultation=The examiner listens to the body. Lungs are often checked this way.
+palpation=The examiner uses hands to feel. Tenderness can be found.
+percussion=The examiner taps the body. The sound gives information.
+intubation=A tube is placed in the windpipe. It secures breathing.
+resuscitation=It revives someone in arrest. CPR is part of it.
+anesthesia=It blocks sensation. Surgery becomes painless.
+prognosis=It predicts the likely outcome. It may be good or poor.
+contraindication=It is a reason not to use a treatment. Always check before giving drugs.
+sphygmomanometer=It has an inflatable cuff. It measures pressure.
+electrocardiogram=Electrodes are placed on the body. It records electrical activity.
+osteoporosis=Bones become weak and porous. Older women are at higher risk.
+nephrology=This specialty studies the kidneys. Dialysis is part of it.
+thrombocytopenia=Platelet count is low. Bruising happens easily.
+leukocytosis=White cell count is high. Infection is a common reason.
+pneumothorax=Air collects around a lung. The lung may collapse.
+appendicitis=A small pouch of the bowel is inflamed. Pain moves to the lower right.
+cholecystitis=The gallbladder is inflamed. Fatty meals may trigger pain.
+peritonitis=The lining of the abdomen is inflamed. The belly becomes rigid.`.split('\n').map(s=>s.split('=')));
+const W=RAW.split(/[|\n]/).map(s=>s.split(':'));
+const TOTAL=10000,$=id=>document.getElementById(id),ABC='abcdefghijklmnopqrstuvwxyz';
+let level=1,idx=0,set=[],tiles=[],picks=[],locked=0,done=false;
+try{level=Math.min(TOTAL,Math.max(1,+localStorage.getItem('hko-level')||1));idx=+localStorage.getItem('hko-idx')||0}catch(e){}
+const G='<i class="g" role="img" aria-label="coin"></i>';
+let coins=0;
+try{coins=+localStorage.getItem('hko-coin')||0}catch(e){}
+function keep(){try{localStorage.setItem('hko-coin',coins)}catch(e){}}
+let practice=null;
+let far=level,farIdx=idx;
+function save(l,i){if(practice||l<far||(l===far&&level!==far))return;far=l;farIdx=i;try{localStorage.setItem('hko-level',l);localStorage.setItem('hko-idx',i)}catch(e){}}
+function rng(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function anim(el,frames,ms,delay=0){if(el&&!calm)el.animate(frames,{duration:ms,delay,easing:'ease-out',fill:'backwards'})}
+const pop=[{transform:'scale(.2)',opacity:0},{transform:'scale(1.25)',opacity:1},{transform:'scale(1)'}];
+function rain(){
+ if(calm)return;
+ const W0=innerWidth,H=innerHeight;
+ for(let i=0;i<60;i++){
+  const d=document.createElement('span');d.className='drop';
+  if(i%6)d.innerHTML=G;else d.textContent=['💖','✨','🌟'][i/6%3];
+  d.style.fontSize=16+Math.random()*14+'px';document.body.append(d);
+  const x=Math.random()*(W0-24),spin=Math.random()*1080-540;
+  d.animate([{transform:`translate(${x}px,-40px)`},{transform:`translate(${x}px,${H+40}px) rotateY(${spin}deg)`}],{duration:1100+Math.random()*900,delay:Math.random()*900,easing:'ease-in',fill:'both'}).onfinish=()=>d.remove();
+ }
+}
+function load(){
+ const r=rng(level*7919),p=(level-1)/(TOTAL-1);
+ const n=4+Math.min(3,Math.floor(p*4));
+ const start=Math.floor(p*(W.length-40));
+ set=shuffle(W.slice(start,start+40),r).slice(0,n);
+ if(idx>=n)idx=0;
+ word();
+}
+function word(){
+ const w=set[idx][0],r=rng(level*31+idx),extra=Math.min(5,Math.floor(level/500));
+ const letters=[...w];for(let i=0;i<extra;i++)letters.push(ABC[Math.floor(r()*26)]);
+ tiles=shuffle(letters,r);picks=[];done=false;
+ locked=level<=100?1:0;
+ $('slots').classList.remove('win');
+ if(locked)picks=[tiles.indexOf(w[0])];
+ $('msg').textContent='';$('msg').className='';$('next').hidden=true;
+ draw();
+ anim($('meaning'),[{transform:'translateY(24px)',opacity:0},{transform:'none',opacity:1}],400);
+ [...$('tiles').children].forEach((b,i)=>anim(b,pop,350,i*45));
+}
+function draw(){
+ const w=set[idx][0];
+ $('coins').innerHTML=G+' '+coins;
+ const n=set.length,got=idx+(done?1:0);
+ $('blood').style.transform=`translateX(${got===n?262:got?248*got/n:-10}px)`;
+ $('ticks').setAttribute('d',set.map((_,i)=>`M${52+248*(i+1)/n} 10v15`).join(''));
+ $('syr').setAttribute('aria-label',`${n} kelimeden ${got} tanesi bulundu`);
+ $('hint').innerHTML='İpucu (50 '+G+')';
+ $('meaning').textContent=CLUES[w];
+ $('slots').replaceChildren(...[...w].map((_,i)=>{const b=document.createElement('button');b.className='slot';b.textContent=i<picks.length?tiles[picks[i]].toUpperCase():'';b.setAttribute('aria-label','harf '+(i+1));b.onclick=back;return b}));
+ $('tiles').replaceChildren(...tiles.map((c,i)=>{const b=document.createElement('button');b.className='tile';b.textContent=c.toUpperCase();b.disabled=done||picks.includes(i);b.onclick=()=>tap(i);return b}));
+ $('undo').hidden=$('hint').hidden=done;
+ $('say').hidden=!done;
+}
+function tap(i){
+ const w=set[idx][0];
+ if(done||picks.length>=w.length)return;
+ picks.push(i);$('msg').textContent='';
+ if(picks.length===w.length){
+  if(picks.map(k=>tiles[k]).join('')===w){
+   done=true;$('msg').className='';
+   const last=idx===set.length-1;
+   const win=practice||level<far?0:11+Math.floor(Math.random()*4);coins+=win;keep();
+   $('msg').innerHTML=(win?'+'+win+' '+G+' ':'')+(last?'Bölüm tamam, harikasın! 💚 ':'Doğru! 🎉 ')+w.toUpperCase()+': '+set[idx][1];
+   $('next').hidden=false;
+   if(last)save(Math.min(TOTAL,level+1),0);else save(level,idx+1);
+  }else{$('msg').className='bad';$('msg').textContent='Olmadı. Sil’e basıp tekrar dene.'}
+ }
+ draw();
+ $('slots').classList.toggle('win',done);
+ anim($('slots').children[picks.length-1],pop,250);
+ if(done){[...$('slots').children].forEach((s,i)=>anim(s,[{transform:'none'},{transform:'translateY(-14px)'},{transform:'none'}],450,i*60));rain();
+  if(idx===set.length-1&&!practice){$('next').hidden=true;setTimeout(()=>{$('endTitle').textContent=`Bölüm ${level} tamamlandı`;$('endNext').textContent=level<TOTAL?`Sırada: Bölüm ${level+1}`:'Son bölümdü!';$('end').hidden=false;$('newLevel').focus()},1600)}}
+ else if(picks.length===w.length)anim($('slots'),[0,-12,12,-8,8,0].map(x=>({transform:`translateX(${x}px)`})),400);
+}
+function back(){if(!done&&picks.length>locked){picks.pop();$('msg').textContent='';draw()}}
+$('undo').onclick=back;
+$('hint').onclick=()=>{
+ if(done)return;
+ if(coins<50){$('msg').className='bad';$('msg').textContent=`Yetersiz coin: ${50-coins} tane daha lazım.`;return}
+ coins-=50;keep();
+ const w=set[idx][0];let k=0;
+ while(k<picks.length&&tiles[picks[k]]===w[k])k++;
+ picks.length=k;locked=k+1;
+ tap(tiles.findIndex((c,i)=>c===w[k]&&!picks.includes(i)));
+};
+$('next').onclick=()=>{
+ if(idx<set.length-1){idx++;word()}
+ else if(level<TOTAL){level++;idx=level===far?farIdx:0;load()}
+ else{$('msg').textContent='10.000 bölümün hepsini bitirdin! 🏆';$('next').hidden=true}
+};
+$('newLevel').onclick=()=>{$('end').hidden=true;$('next').onclick()};
+function menu(){$('lv').hidden=true;$('revBtn').textContent=`Tekrar kutusu (${rev.length})`;$('menu').hidden=false}
+const LOCK='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#000" stroke-width="2.5"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
+let page=0;
+function list(){
+ const first=page*20+1;
+ $('range').textContent=`Bölüm ${first} - ${first+19}`;
+ $('grid').replaceChildren(...Array.from({length:20},(_,i)=>{const l=first+i,b=document.createElement('button');b.innerHTML=l>far?l+LOCK:l;b.disabled=l>far;if(l===far)b.className='go';b.setAttribute('aria-label',`Bölüm ${l}${l>far?', kilitli':''}`);b.onclick=()=>start(l);return b}));
+ $('prev').disabled=page===0;$('fwd').disabled=first+20>TOTAL;
+}
+function start(l){
+ $('menu').hidden=$('lv').hidden=$('end').hidden=true;
+ if(practice||l!==level||l<far){practice=null;level=l;idx=l===far?farIdx:0;load()}
+ word_in();
+}
+$('levels').onclick=()=>{page=Math.floor((far-1)/20);list();$('lv').hidden=false};
+$('prev').onclick=()=>{page--;list()};$('fwd').onclick=()=>{page++;list()};$('back').onclick=menu;
+$('home').onclick=menu;
+$('play').onclick=()=>start(far);
+function word_in(){anim($('meaning'),[{transform:'translateY(24px)',opacity:0},{transform:'none',opacity:1}],400);[...$('tiles').children].forEach((b,i)=>anim(b,pop,350,i*45))}
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let mute=get('hko-mute')==='1';
+function wav(sec,fn){const R=22050,n=R*sec|0,b=new DataView(new ArrayBuffer(44+n*2)),str=(o,x)=>[...x].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+str(0,'RIFF');b.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,R,true);b.setUint32(28,R*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);str(36,'data');b.setUint32(40,n*2,true);
+for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,fn(i/R)))*32000,true);
+let x='';new Uint8Array(b.buffer).forEach(c=>x+=String.fromCharCode(c));return new Audio('data:audio/wav;base64,'+btoa(x))}
+const sin=(f,t)=>Math.sin(2*Math.PI*f*t);
+const SND={tap:wav(.07,t=>.6*sin(760,t)*Math.exp(-50*t)),
+bad:wav(.3,t=>.4*Math.sign(sin(150,t))*Math.exp(-8*t)),
+win:wav(1.2,t=>[1320,1760,2090].reduce((a,f,k)=>a+(t>k*.09?.3*sin(f,t)*Math.exp(-9*(t-k*.09)):0),0)+.3*sin(300+300*t+90*sin(11,t),t)*Math.max(0,1-t/1.2)*(t>.25))};
+function play(k){if(mute)return;const a=SND[k];a.currentTime=0;a.play().catch(()=>{})}
+function tone(f,t=0,d,v,type){if(t<.07)play(type==='square'?'bad':'tap')}
+function water(){play('win')}
+function speak(w){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+let learned=[];try{learned=JSON.parse(get('hko-words'))||[]}catch(e){}
+const coreTap=tap;
+tap=i=>{
+ const was=done,len=picks.length;coreTap(i);
+ if(was||picks.length===len)return;
+ const w=set[idx][0];tone(620+picks.length*40,0,.05);
+ if(done){[1320,1760,2090].forEach((f,k)=>tone(f,.08+k*.09,.18,.1,'triangle'));water();if(!learned.includes(w)){learned.push(w);put('hko-words',JSON.stringify(learned))}}
+ else if(picks.length===w.length)tone(160,.05,.25,.12,'square');
+};
+let rev=[],missed='';try{rev=JSON.parse(get('hko-rev'))||[]}catch(e){}
+const saveRev=()=>put('hko-rev',JSON.stringify(rev));
+function mark(w){missed=w;if(!rev.includes(w)){rev.push(w);saveRev()}}
+const soundTap=tap;
+tap=i=>{
+ const was=done,len=picks.length;soundTap(i);
+ if(was||picks.length===len)return;
+ const w=set[idx][0];
+ if(!done){if(picks.length===w.length)mark(w)}
+ else{if(practice&&missed!==w){rev=rev.filter(x=>x!==w);saveRev()}missed=''}
+};
+const coreHint=$('hint').onclick;
+$('hint').onclick=()=>{if(!done&&coins>=50)mark(set[idx][0]);coreHint()};
+const coreNext=$('next').onclick;
+$('next').onclick=()=>{if(practice&&idx===set.length-1){menu();return}coreNext()};
+function train(words){
+ practice=words;set=shuffle([...words],Math.random).slice(0,6).map(w=>W.find(x=>x[0]===w));idx=0;missed='';
+ $('menu').hidden=$('topics').hidden=$('end').hidden=true;word();word_in();
+}
+const TOPICS={'Vücut':'skin bone vein lung heart blood liver brain spine colon nerve joint kidney artery muscle tissue spleen airway tendon uterus bladder stomach trachea pancreas thyroid abdomen placenta plasma','Belirtiler':'pain fever cough rash edema nausea vomit sputum reflex pulse symptom jaundice dyspnea cyanosis syncope vertigo fatigue apnea hypertension hypotension tachycardia bradycardia tachypnea hypoxia hypoglycemia hyperglycemia leukocytosis thrombocytopenia','Hastalıklar':'burn wound ulcer shock stroke asthma sepsis anemia tumor lesion trauma angina fracture seizure allergy disease diabetes infection pneumonia hematoma embolism thrombus ischemia necrosis migraine arthritis bronchitis hepatitis gastritis dehydration hemorrhage anaphylaxis arrhythmia atherosclerosis osteoporosis pneumothorax appendicitis cholecystitis peritonitis','Aletler':'cast splint needle syringe bandage catheter forceps scalpel dressing stethoscope ventilator oximeter sphygmomanometer electrocardiogram','İlaçlar':'drug dose pill vaccine insulin glucose saline oxygen analgesic sedative antibiotic diuretic contraindication','İşlem ve Bakım':'birth suture biopsy triage sterile hygiene patient nurse surgery diagnosis treatment discharge admission injection infusion incision dialysis auscultation palpation percussion intubation resuscitation anesthesia prognosis nephrology infant chest scar'};
+function button(text,fn){const b=document.createElement('button');b.className='act';b.textContent=text;b.onclick=fn;return b}
+$('topicBtn').onclick=()=>{$('tlist').replaceChildren(...Object.entries(TOPICS).map(([n,s])=>button(n,()=>train(s.split(' ').filter(w=>CLUES[w])))));$('topics').hidden=false};
+$('tBack').onclick=()=>{$('topics').hidden=true};
+$('revBtn').onclick=()=>{if(rev.length)train([...rev]);else $('revBtn').textContent='Kutu şimdilik boş 🎉'};
+$('say').onclick=()=>speak(set[idx][0]);
+function icon(){$('mute').textContent=mute?'🔇':'🔊'}
+$('mute').onclick=()=>{mute=!mute;put('hko-mute',mute?'1':'0');icon();tone(880)};
+$('book').onclick=()=>{
+ $('nbTitle').textContent=`Öğrendiklerim (${learned.length})`;
+ const rows=[...learned].reverse().map(w=>{const b=document.createElement('button'),t=W.find(x=>x[0]===w);b.textContent=`🔊 ${w} : ${t?t[1]:''}`;b.onclick=()=>speak(w);return b});
+ $('nbList').replaceChildren(...rows);
+ if(!rows.length)$('nbList').textContent='Bulduğun kelimeler burada birikecek.';
+ $('nb').hidden=false;
+};
+$('nbBack').onclick=()=>{$('nb').hidden=true};
+load();
+menu();
+icon();
+const today=new Date().toDateString();
+if(get('hko-day')!==today){
+ const g=20+Math.floor(Math.random()*21);
+ $('giftText').innerHTML='+'+g+' '+G;$('gift').hidden=false;
+ $('take').onclick=()=>{coins+=g;keep();put('hko-day',today);day=today;$('gift').hidden=true;draw();tone(1320,0,.2);tone(1760,.1,.3)};
+}
+let day=get('hko-day')||'',stamp=+get('hko-t')||0;
+async function sync(){
+ const note=t=>$('cloud').textContent=t;
+ try{
+  const db=window.claude&&await claude.use('db'),user=window.claude&&await claude.use('user');
+  if(!db||!user)return note('Kayıt şimdilik sadece bu cihazda');
+  const ref=db.doc('data/users/'+await user.id()+'/save'),snap=await ref.get();
+  if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return note('Bulut kaydına ulaşılamadı');
+  const state=()=>JSON.stringify({far,farIdx,coins,learned,day,rev});
+  let last='';
+  if(snap.exists){
+   const d=snap.data(),newer=(+d.t||0)>stamp;
+   last=JSON.stringify({far:d.far,farIdx:d.farIdx,coins:d.coins,learned:d.learned,day:d.day,rev:d.rev});
+   if(d.far>far||(d.far===far&&d.farIdx>farIdx)){far=level=+d.far;farIdx=idx=+d.farIdx;load()}
+   if(newer){coins=+d.coins||0;rev=d.rev||[];saveRev()}
+   learned=[...new Set([...learned,...(d.learned||[])])];
+   if(d.day===new Date().toDateString()){day=d.day;$('gift').hidden=true}
+   put('hko-level',far);put('hko-idx',farIdx);put('hko-words',JSON.stringify(learned));put('hko-day',day);keep();draw();
+  }
+  let busy=false;
+  const push=async()=>{
+   const now=state();if(busy||now===last)return;busy=true;
+   try{const t=Date.now();await ref.set({...JSON.parse(now),t});last=now;stamp=t;put('hko-t',t);note('☁️ İlerleme kaydedildi')}catch(e){note('Kaydedilemedi, tekrar denenecek')}
+   busy=false;
+  };
+  note('☁️ Bulut kaydı açık');push();setInterval(push,2000);
+ }catch(e){note('Bulut kaydına ulaşılamadı')}
+}
+sync();
+const KEYS=['level','idx','coin','words','rev','day','mute'];
+$('bkBtn').onclick=()=>{const d={};KEYS.forEach(k=>{const v=get('hko-'+k);if(v!==null)d[k]=v});$('code').value=btoa(JSON.stringify(d));$('bkMsg').textContent='';$('bk').hidden=false};
+$('bkBack').onclick=()=>{$('bk').hidden=true};
+$('copy').onclick=()=>{$('code').select();try{navigator.clipboard.writeText($('code').value)}catch(e){document.execCommand('copy')}$('bkMsg').textContent='Kopyalandı'};
+$('restore').onclick=()=>{try{const d=JSON.parse(atob($('code').value.trim()));if(!(+d.level>=1))throw 0;KEYS.forEach(k=>{if(k in d)put('hko-'+k,d[k])});location.reload()}catch(e){$('bkMsg').textContent='Kod geçersiz'}};
+</script>
+</body>
+</html>
