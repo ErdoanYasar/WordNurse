@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>WordNurse</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -118,6 +118,7 @@ h2,#nbList{color:#10283f}
 #code{width:100%;box-sizing:border-box;font-size:16px;border-radius:12px;padding:10px}
 html,body,*{touch-action:manipulation}
 button{-webkit-user-select:none;user-select:none}
+button:disabled{pointer-events:none}
 </style>
 </head>
 <body>
@@ -532,6 +533,9 @@ $('bkBtn').onclick=()=>{const d={};KEYS.forEach(k=>{const v=get('hko-'+k);if(v!=
 $('bkBack').onclick=()=>{$('bk').hidden=true};
 $('copy').onclick=()=>{$('code').select();try{navigator.clipboard.writeText($('code').value)}catch(e){document.execCommand('copy')}$('bkMsg').textContent='Kopyalandı'};
 $('restore').onclick=()=>{try{const d=JSON.parse(atob($('code').value.trim()));if(!(+d.level>=1))throw 0;KEYS.forEach(k=>{if(k in d)put('hko-'+k,d[k])});location.reload()}catch(e){$('bkMsg').textContent='Kod geçersiz'}};
+let lastTouch=0;
+document.addEventListener('touchend',e=>{const n=Date.now(),fast=n-lastTouch<400;lastTouch=n;if(!fast||e.target.closest('textarea,summary,a'))return;e.preventDefault();const b=e.target.closest('button');if(b&&!b.disabled)b.click()},{passive:false});
+['dblclick','gesturestart'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 </script>
 </body>
 </html>
