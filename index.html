@@ -119,9 +119,14 @@ h2,#nbList{color:#10283f}
 html,body,*{touch-action:manipulation}
 button{-webkit-user-select:none;user-select:none}
 button:disabled{pointer-events:none}
+#intro{position:fixed;inset:0;z-index:20;background:#000;transition:opacity .5s}
+#intro video{width:100%;height:100%;object-fit:cover}
+#intro small{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);color:#fff;text-shadow:0 1px 4px #000}
+#intro.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<div id="intro"><video id="vid" src="293463065_1798200744501933.mp4" muted autoplay playsinline preload="auto"></video><small>Geçmek için dokun</small></div>
 <main>
 <button id="home" aria-label="Ana menü">🏠</button><button id="mute" aria-label="Sesi aç veya kapat"></button>
 <div id="coins"></div>
@@ -536,6 +541,12 @@ $('restore').onclick=()=>{try{const d=JSON.parse(atob($('code').value.trim()));i
 let lastTouch=0;
 document.addEventListener('touchend',e=>{const n=Date.now(),fast=n-lastTouch<400;lastTouch=n;if(!fast||e.target.closest('textarea,summary,a'))return;e.preventDefault();const b=e.target.closest('button');if(b&&!b.disabled)b.click()},{passive:false});
 ['dblclick','gesturestart'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+const intro=$('intro'),vid=$('vid');
+function endIntro(){intro.classList.add('out');setTimeout(()=>{vid.pause();intro.remove()},500)}
+let ended=false;const skip=()=>{if(!ended){ended=true;endIntro()}};
+vid.onended=skip;vid.onerror=skip;intro.onclick=skip;
+vid.muted=true;vid.play().catch(skip);
+setTimeout(()=>{if(vid.currentTime===0)skip()},4000);
 </script>
 </body>
 </html>
